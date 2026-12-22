@@ -1,0 +1,43 @@
+workflows:
+  ios-test:
+    name: ios test
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: merge model
+        script: |
+          set -e
+          cat model_parts/part* > model.onnx
+          ls -l model.onnx
+      - name: install convert tools
+        script: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install coremltools onnx numpy
+      - name: convert model
+        script: python3 convert.py
+      - name: install xcodegen
+        script: |
+          brew install xcodegen
+      - name: gen project
+        script: |
+          cd ios
+          xcodegen generate
+      - name: build
+        script: |
+          set -o pipefail
+          cd ios
+          xcodebuild -project BBHYTest.xcodeproj -scheme BBHYTest -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: package
+        script: |
+          set -e
+          APP=$(find ios/build/Build/Products/Release-iphoneos -maxdepth 1 -type d -name 'BBHYTest.app' | head -1)
+          echo "APP=$APP"
+          xcrun coremlcompiler compile ios/Model.mlpackage ios/
+          cp -R ios/Model.mlmodelc "$APP/"
+          rm -rf out && mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          cd out && zip -r ../BBHYTest.ipa Payload
+          ls -l ../BBHYTest.ipa
+    artifacts:
+      - BBHYTest.ipa
