@@ -21,7 +21,7 @@ jobs:
       - name: install deps
         run: |
           python -m pip install --upgrade pip
-          python -m pip install coremltools onnx numpy
+          python -m pip install "coremltools==7.2" onnx numpy
       - name: convert to coreml
         run: python convert_linux.py
       - name: upload artifact
