@@ -1,0 +1,25 @@
+macos_instance:
+  image: ghcr.io/cirruslabs/macos-runner:sonoma
+
+task:
+  name: build-ios
+  timeout_in: 60m
+  script: |
+    set -e
+    cat coreml_parts/part* > ios/Model.mlmodel
+    ls -l ios/Model.mlmodel
+    brew install xcodegen
+    cd ios
+    xcodegen generate
+    xcodebuild -project BBHYTest.xcodeproj -scheme BBHYTest -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+    APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -type d -name 'BBHYTest.app' | head -1)
+    echo "APP=$APP"
+    xcrun coremlcompiler compile Model.mlmodel .
+    cp -R Model.mlmodelc "$APP/"
+    rm -rf out && mkdir -p out/Payload
+    cp -R "$APP" out/Payload/
+    cd out && zip -r ../BBHYTest.ipa Payload
+    ls -l ../BBHYTest.ipa
+  artifacts:
+    path: ios/BBHYTest.ipa
+    type: application/octet-stream
