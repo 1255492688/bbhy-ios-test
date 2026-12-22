@@ -88,7 +88,7 @@ ml = ct.convert(
     "model_fixed.onnx",
     source="onnx",
     convert_to="mlprogram",
-    minimum_deployment_target=ct.target.iOS16,
+    minimum_deployment_target=ct.target.iOS15,
     inputs=[ct.TensorType(name="images", shape=(1, 3, 256, 256), dtype=float)],
     compute_precision=ct.precision.FLOAT16,
 )
