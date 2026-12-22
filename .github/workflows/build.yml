@@ -10,19 +10,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: 合并模型分片
+      - name: 合并苹果模型分片
         run: |
           set -e
-          cat model_parts/part* > model.onnx
-          ls -l model.onnx
-
-      - name: 安装转换工具
-        run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install coremltools onnx numpy
-
-      - name: 转成苹果模型格式
-        run: python3 convert.py
+          cat coreml_parts/part* > ios/Model.mlmodel
+          ls -l ios/Model.mlmodel
 
       - name: 安装 xcodegen
         run: brew install xcodegen
@@ -43,7 +35,7 @@ jobs:
           set -e
           APP=$(find ios/build/Build/Products/Release-iphoneos -maxdepth 1 -type d -name 'BBHYTest.app' | head -1)
           echo "APP=$APP"
-          xcrun coremlcompiler compile ios/Model.mlpackage ios/
+          xcrun coremlcompiler compile ios/Model.mlmodel ios/
           cp -R ios/Model.mlmodelc "$APP/"
           rm -rf out && mkdir -p out/Payload
           cp -R "$APP" out/Payload/
